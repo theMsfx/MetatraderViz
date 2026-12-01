@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.env
+
+# Local data (your trading history never belongs in git)
+data/
+*.db
+*.htm
+*.html
+*.gif
+*.png
+!docs/*.png
+
+# Agent / planning files (kept locally, not published)
+.claude/
+Agent.md
+Claude.md
+CLAUDE.md
+Spec.md
+SPEC.md
+Plan.md
+PLAN.md
+Learning.md
