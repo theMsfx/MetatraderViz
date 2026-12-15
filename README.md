@@ -23,6 +23,19 @@ Your broker's statement is a wall of rows. MetatraderViz turns it into the answe
 
 **Your data never leaves your computer.** No account, no cloud, no login to your broker, no API keys. You export a report from MetaTrader, drop it in, done.
 
+## See it in action
+
+> Screenshots use a fully synthetic demo account (random trades, fake account number), not real trading data.
+
+![Dashboard: equity curve with deposits, monthly P&L, win/loss and per-symbol stats](docs/dashboard.png)
+
+<table>
+<tr>
+<td width="50%"><b>Trade table</b><br><img src="docs/trades.png" alt="Sortable trade table"></td>
+<td width="50%"><b>Import</b><br><img src="docs/import.png" alt="Drag-and-drop MT4/MT5 report import"></td>
+</tr>
+</table>
+
 ## What you get
 
 | | |
