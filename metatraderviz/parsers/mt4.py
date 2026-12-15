@@ -573,13 +573,7 @@ def _reconstruct_equity(trades: pd.DataFrame, summary: dict) -> pd.DataFrame:
         pnl = float(row.get("profit", 0) or 0)
         ttype = str(row.get("type", "")).lower()
 
-        if ttype in ("balance", "deposit"):
-            # Deposit adds to balance
-            balance += pnl if pnl > 0 else 0
-        elif ttype == "withdrawal":
-            balance -= abs(pnl)
-        else:
-            balance += pnl
+        balance += pnl
 
         points.append({
             "timestamp": t,

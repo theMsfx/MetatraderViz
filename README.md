@@ -6,7 +6,7 @@
 
 **Turn your MetaTrader 4 / 5 history into equity curves, drawdown, win rate and profit factor, on your own machine.**
 
-![version](https://img.shields.io/badge/version-1.0.0-blue) ![python](https://img.shields.io/badge/python-3.10%2B-3776AB) ![license](https://img.shields.io/badge/license-MIT-green) ![privacy](https://img.shields.io/badge/data-100%25%20local-success)
+![version](https://img.shields.io/badge/version-1.1.0-blue) ![python](https://img.shields.io/badge/python-3.10%2B-3776AB) ![license](https://img.shields.io/badge/license-MIT-green) ![privacy](https://img.shields.io/badge/data-100%25%20local-success)
 
 </div>
 
@@ -83,7 +83,7 @@ Come back after your next trading week, export again, import again. Your history
 ## Good to know
 
 - **Your reports and database stay private.** They live in `data/` (created on first run) and are excluded from git. Never attach a real report to a public GitHub issue; it contains your account number.
-- **Deposits and withdrawals** are tracked for the equity curve but are not counted as trading P&L.
+- **Deposits, withdrawals and transfers** are detected and tracked for the equity curve and "net deposits", but are not counted as trading P&L. Dividends, corporate actions and fees are shown as adjustments.
 - **Broker compatibility:** the MT5 parser has been verified on one broker's real reports. If yours doesn't import, open an issue with a sanitized sample.
 - **Not a trading signal tool.** It analyses the past; it doesn't predict anything.
 

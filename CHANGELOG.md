@@ -2,6 +2,18 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com). Versioning: [SemVer](https://semver.org).
 
+## [1.1.0] - 2026-12-15
+### Added
+- MT5: balance rows are now classified as `deposit`, `withdrawal`, `transfer` or `adjustment` (dividends, corporate actions, fees, credit/bonus) from the broker's label, with a sign-based fallback for unknown labels
+
+### Fixed
+- Net deposits now include withdrawals and transfers (previously everything was one `balance` type)
+- Negative balance rows (withdrawals, dividend charges) were ignored in the running balance and max-drawdown calculations; they are now applied
+- Dividends/fees no longer count as deposits in the Deposits chart
+
+### Notes
+- Older databases keep the legacy `balance` type, which is still treated as a non-trade cash movement. Re-import a report to get the new classification.
+
 ## [1.0.0] - 2026-12-01
 First public release as **MetatraderViz** (continuation of the private "MTViewer" prototype).
 

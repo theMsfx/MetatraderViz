@@ -63,3 +63,33 @@ def decode_report(raw: bytes) -> str:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
         return raw.decode("cp1252", errors="replace")
+
+
+# Row types that are not trades (account cash movements and broker adjustments).
+# "balance" is the legacy/unclassified type and is kept for older databases.
+FLOW_TYPES = {"balance", "deposit", "withdrawal", "transfer"}
+NON_TRADE_TYPES = FLOW_TYPES | {"adjustment"}
+
+_DEPOSIT_RE = re.compile(r"deposit|(^|[-_\s])dp([-_\s(]|$)")
+_WITHDRAWAL_RE = re.compile(r"withdraw|(^|[-_\s])wd([-_\s(]|$)")
+_ADJUSTMENT_RE = re.compile(
+    r"div|corporate|interest|swap|fee|commission|tax|rebate|bonus|credit|correction|charge"
+)
+
+
+def classify_balance_row(label: str, profit: float) -> str:
+    """Classify a non-trade balance row as deposit / withdrawal / transfer / adjustment.
+
+    Uses the broker's label/comment first (e.g. ``XX-DP-..``, ``XX-WD-..``, ``..-TRANSFER``,
+    ``DivPaid..``); falls back to the sign of the amount (+ deposit, - withdrawal).
+    """
+    s = (label or "").strip().lower()
+    if _DEPOSIT_RE.search(s):
+        return "deposit"
+    if _WITHDRAWAL_RE.search(s):
+        return "withdrawal"
+    if "transfer" in s:
+        return "transfer"
+    if _ADJUSTMENT_RE.search(s):
+        return "adjustment"
+    return "deposit" if profit >= 0 else "withdrawal"

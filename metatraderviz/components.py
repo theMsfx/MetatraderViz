@@ -4,6 +4,7 @@ import pandas as pd
 from nicegui import ui
 
 from . import db
+from .parsers.common import NON_TRADE_TYPES
 from .charts import (
     equity_curve_options,
     monthly_pnl_options,
@@ -140,7 +141,7 @@ def split_equity_chart(equity: pd.DataFrame, trading_equity: pd.DataFrame, depos
 
 def symbol_stats_table(trades: pd.DataFrame) -> None:
     """Render P&L by Symbol summary table."""
-    df = trades[trades["type"] != "balance"]
+    df = trades[~trades["type"].isin(NON_TRADE_TYPES)]
     if df.empty:
         ui.label("No trades to summarize.").classes("text-gray-500")
         return

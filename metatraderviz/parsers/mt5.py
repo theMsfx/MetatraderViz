@@ -11,7 +11,12 @@ from typing import Any
 import pandas as pd
 from bs4 import BeautifulSoup, Tag
 
-from .common import _parse_mt_datetime, _parse_numeric_cell, _report_date_range
+from .common import (
+    _parse_mt_datetime,
+    _parse_numeric_cell,
+    _report_date_range,
+    classify_balance_row,
+)
 
 TRADE_COLS = [
     "ticket", "open_time", "type", "size", "symbol", "open_price", "sl", "tp",
@@ -181,14 +186,16 @@ def _build_trades(positions: list[dict], deals: list[dict]) -> pd.DataFrame:
             continue
         t = _parse_mt_datetime(_get(r, "Time"))
         deal = re.sub(r"\D", "", _get(r, "Deal"))
+        label = _get(r, "Comment") or dtype.capitalize()
+        amount = _num(_get(r, "Profit"))
         rows.append({
             "ticket": int(deal) if deal else 0,
-            "open_time": t, "type": "balance", "size": 0.0,
-            "symbol": _get(r, "Comment") or dtype.capitalize(),
+            "open_time": t, "type": classify_balance_row(label, amount), "size": 0.0,
+            "symbol": label,
             "open_price": 0.0, "sl": 0.0, "tp": 0.0,
             "close_time": t, "close_price": 0.0,
             "commission": 0.0, "taxes": 0.0, "swap": 0.0,
-            "profit": _num(_get(r, "Profit")),
+            "profit": amount,
         })
 
     if not rows:

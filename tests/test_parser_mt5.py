@@ -39,7 +39,7 @@ def test_account(report):
 
 def test_trades(report):
     t = report["trades"]
-    real = t[t["type"] != "balance"]
+    real = t[~t["type"].isin(["deposit", "withdrawal", "transfer", "adjustment", "balance"])]
     assert len(real) == 2
     eur = real[real["ticket"] == 20001].iloc[0]
     assert eur["symbol"] == "EURUSD" and eur["type"] == "buy"
@@ -53,10 +53,23 @@ def test_trades(report):
 
 def test_balance_row(report):
     t = report["trades"]
-    bal = t[t["type"] == "balance"]
+    bal = t[t["type"] == "deposit"]
     assert len(bal) == 1 and bal.iloc[0]["profit"] == 10000.0
 
 
 def test_equity_from_deals(report):
     eq = report["equity"]
     assert list(eq["balance"]) == [10000.0, 9999.65, 10029.3]
+
+
+def test_classify_balance_row():
+    from metatraderviz.parsers.common import classify_balance_row as c
+    assert c("OTXX-DP(94229122)-E", 250.0) == "deposit"
+    assert c("OTXX-WD(94229122)-E", -500.0) == "withdrawal"
+    assert c("146131233450742-TRANSFER", -1000.0) == "transfer"
+    assert c("DivPaid1.9#USSPX500", 1.62) == "adjustment"
+    assert c("DivCharged2#USSPX500", -0.09) == "adjustment"
+    assert c("CORPORATE_ACTION", -4.88) == "adjustment"
+    assert c("Deposit", 10000.0) == "deposit"
+    assert c("", 100.0) == "deposit"        # unknown label: sign fallback
+    assert c("Balance", -50.0) == "withdrawal"

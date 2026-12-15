@@ -439,38 +439,38 @@ def get_stats(batch_id: int = None, account_id: int = None) -> dict[str, Any]:
 
     # Total trades (excluding balance/deposit/withdrawal)
     total = conn.execute(
-        f"SELECT COUNT(*) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal')",
+        f"SELECT COUNT(*) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment')",
         params,
     ).fetchone()[0]
 
     wins = conn.execute(
-        f"SELECT COUNT(*) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal') AND profit > 0",
+        f"SELECT COUNT(*) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment') AND profit > 0",
         params,
     ).fetchone()[0]
 
     losses = conn.execute(
-        f"SELECT COUNT(*) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal') AND profit < 0",
+        f"SELECT COUNT(*) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment') AND profit < 0",
         params,
     ).fetchone()[0]
 
     net_pnl = conn.execute(
-        f"SELECT COALESCE(SUM(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal')", params
+        f"SELECT COALESCE(SUM(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment')", params
     ).fetchone()[0]
 
     gross_profit = conn.execute(
-        f"SELECT COALESCE(SUM(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal') AND profit > 0", params
+        f"SELECT COALESCE(SUM(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment') AND profit > 0", params
     ).fetchone()[0]
 
     gross_loss = conn.execute(
-        f"SELECT COALESCE(SUM(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal') AND profit < 0", params
+        f"SELECT COALESCE(SUM(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment') AND profit < 0", params
     ).fetchone()[0]
 
     avg_win = conn.execute(
-        f"SELECT COALESCE(AVG(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal') AND profit > 0", params
+        f"SELECT COALESCE(AVG(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment') AND profit > 0", params
     ).fetchone()[0]
 
     avg_loss = conn.execute(
-        f"SELECT COALESCE(AVG(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal') AND profit < 0", params
+        f"SELECT COALESCE(AVG(profit), 0) FROM trades {where} AND type NOT IN ('balance', 'deposit', 'withdrawal', 'transfer', 'adjustment') AND profit < 0", params
     ).fetchone()[0]
 
     # Max drawdown from equity curve
@@ -547,7 +547,7 @@ def get_accounts() -> list[dict]:
         """SELECT a.id, a.broker, a.account_number, a.currency,
                   MAX(b.imported_at) AS last_import,
                   (SELECT COUNT(*) FROM trades t JOIN import_batches b2 ON b2.id = t.batch_id
-                   WHERE b2.account_id = a.id AND t.type NOT IN ('balance','deposit','withdrawal')
+                   WHERE b2.account_id = a.id AND t.type NOT IN ('balance','deposit','withdrawal','transfer','adjustment')
                   ) AS trade_count
            FROM accounts a LEFT JOIN import_batches b ON b.account_id = a.id
            GROUP BY a.id ORDER BY last_import DESC, a.id DESC"""

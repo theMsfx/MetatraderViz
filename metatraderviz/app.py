@@ -21,6 +21,7 @@ from .components import (
 )
 from . import __version__
 from .parsers import parse_report
+from .parsers.common import FLOW_TYPES, NON_TRADE_TYPES
 
 TEMP_DIR = Path(__file__).resolve().parent.parent / "data" / "uploads"
 
@@ -145,7 +146,7 @@ def import_tab() -> None:
 
 def _trading_only(trades: pd.DataFrame) -> pd.DataFrame:
     """Return trades with balance/deposit/withdrawal rows removed."""
-    return trades[trades["type"] != "balance"].copy()
+    return trades[~trades["type"].isin(NON_TRADE_TYPES)].copy()
 
 
 def _recompute_equity(trades: pd.DataFrame) -> pd.DataFrame:
@@ -167,10 +168,8 @@ def _deposits_curve(trades: pd.DataFrame) -> pd.DataFrame:
                 continue
         ttype = str(row.get("type", "")).lower()
         pnl = float(row.get("profit", 0) or 0)
-        if ttype in ("balance", "deposit"):
-            running += pnl if pnl > 0 else 0
-        elif ttype == "withdrawal":
-            running -= abs(pnl)
+        if ttype in FLOW_TYPES:
+            running += pnl
         points.append({"timestamp": t, "deposits": round(running, 2)})
     if not points:
         return pd.DataFrame(columns=["timestamp", "deposits"])
@@ -179,7 +178,7 @@ def _deposits_curve(trades: pd.DataFrame) -> pd.DataFrame:
 
 def _daily_pnl(trades: pd.DataFrame) -> pd.DataFrame:
     """Compute daily P&L from trade data."""
-    df = trades[trades["type"] != "balance"].copy()
+    df = trades[~trades["type"].isin(NON_TRADE_TYPES)].copy()
     if df.empty:
         return pd.DataFrame(columns=["date", "pnl"])
     time_col = "close_time" if "close_time" in df.columns else "open_time"
@@ -208,7 +207,7 @@ def _trading_pnl_equity(trades: pd.DataFrame) -> pd.DataFrame:
                 continue
         ttype = str(row.get("type", "")).lower()
         pnl = float(row.get("profit", 0) or 0)
-        if ttype not in ("balance", "deposit", "withdrawal"):
+        if ttype not in NON_TRADE_TYPES:
             balance += pnl
         points.append({"timestamp": t, "balance": round(balance, 2), "equity": round(balance, 2)})
     if not points:
@@ -218,7 +217,7 @@ def _trading_pnl_equity(trades: pd.DataFrame) -> pd.DataFrame:
 
 def _compute_streaks(trades: pd.DataFrame) -> tuple[int, int]:
     """Return (max_win_streak, max_loss_streak) from trade P&L sequence."""
-    df = trades[trades["type"] != "balance"].sort_values("close_time")
+    df = trades[~trades["type"].isin(NON_TRADE_TYPES)].sort_values("close_time")
     max_win = max_loss = cur_win = cur_loss = 0
     for pnl in df["profit"]:
         if pnl > 0:
@@ -237,7 +236,7 @@ def _compute_streaks(trades: pd.DataFrame) -> tuple[int, int]:
 
 def _compute_stats_from_trades(trades: pd.DataFrame) -> dict:
     """Compute stats dict from a DataFrame in-memory (no DB query)."""
-    df = trades[trades["type"] != "balance"]
+    df = trades[~trades["type"].isin(NON_TRADE_TYPES)]
     total = len(df)
     wins = int((df["profit"] > 0).sum())
     losses = int((df["profit"] < 0).sum())
@@ -252,8 +251,8 @@ def _compute_stats_from_trades(trades: pd.DataFrame) -> dict:
     max_dd = _compute_max_dd(trades)
     max_win_str, max_loss_str = _compute_streaks(trades)
     balance, current_dd = _current_balance_and_dd(trades)
-    # Net deposits: sum of balance/deposit/withdrawal rows in the filtered set
-    deposit_mask = trades["type"].isin(["balance", "deposit", "withdrawal"])
+    # Net deposits: sum of deposit/withdrawal/transfer rows in the filtered set
+    deposit_mask = trades["type"].isin(FLOW_TYPES)
     net_deposits = trades.loc[deposit_mask, "profit"].sum()
     return {
         "total_trades": total,
@@ -283,12 +282,7 @@ def _compute_max_dd(trades: pd.DataFrame) -> float:
     for _, row in df.iterrows():
         ttype = str(row.get("type", "")).lower()
         pnl = float(row.get("profit", 0) or 0)
-        if ttype in ("balance", "deposit"):
-            running += pnl if pnl > 0 else 0
-        elif ttype == "withdrawal":
-            running -= abs(pnl)
-        else:
-            running += pnl
+        running += pnl
         if running > peak:
             peak = running
         dd = peak - running
@@ -305,12 +299,7 @@ def _current_balance_and_dd(trades: pd.DataFrame) -> tuple[float, float]:
     for _, row in df.iterrows():
         ttype = str(row.get("type", "")).lower()
         pnl = float(row.get("profit", 0) or 0)
-        if ttype in ("balance", "deposit"):
-            running += pnl if pnl > 0 else 0
-        elif ttype == "withdrawal":
-            running -= abs(pnl)
-        else:
-            running += pnl
+        running += pnl
         if running > peak:
             peak = running
     return running, peak - running
@@ -367,7 +356,7 @@ def dashboard_tab() -> None:
 
     # --- Filter row ---
     with ui.row().classes("w-full gap-4 items-center flex-wrap"):
-        raw_symbols = state.trades[state.trades["type"] != "balance"]["symbol"].dropna()
+        raw_symbols = state.trades[~state.trades["type"].isin(NON_TRADE_TYPES)]["symbol"].dropna()
         unique_symbols = sorted(
             s for s in raw_symbols.unique()
             if s and s.strip() and s.lower() not in ("archived",) and not s.startswith("-")
@@ -453,7 +442,7 @@ def dashboard_tab() -> None:
         if symbol and symbol != "All":
             trades = trades[trades["symbol"] == symbol]
 
-        trading_trades = trades[trades["type"] != "balance"]
+        trading_trades = trades[~trades["type"].isin(NON_TRADE_TYPES)]
         stats = _compute_stats_from_trades(trades)
         stats["open_positions_value"] = (
             state.open_trades["floating_pnl"].sum()
@@ -545,7 +534,7 @@ def trades_tab() -> None:
         grid_container.clear()
         symbol = symbol_select.value
         show = show_deposits.value
-        trades = state.trades if show else state.trades[state.trades["type"] != "balance"]
+        trades = state.trades if show else state.trades[~state.trades["type"].isin(NON_TRADE_TYPES)]
         if symbol and symbol != "All":
             trades = trades[trades["symbol"] == symbol]
         _displayed["trades"] = trades
